@@ -4,3 +4,4 @@ __pycache__/
 allure-report/
 .DS_Store
 .env
+allure-results/
