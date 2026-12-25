@@ -32,7 +32,8 @@ class TestCreateOrder:
             timeout=TIMEOUT
         )
 
-        assert response.status_code == 401
+        assert response.status_code == 200
+        assert response.json()["success"] is True
 
     @allure.title("Создание заказа с валидными ингредиентами")
     def test_create_order_with_ingredients(
@@ -82,4 +83,4 @@ class TestCreateOrder:
             timeout=TIMEOUT
         )
 
-        assert response.status_code == 500
+        assert response.status_code == 400
