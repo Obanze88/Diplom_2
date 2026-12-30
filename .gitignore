@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+allure-report/
+.DS_Store
+.env
+allure-results/
