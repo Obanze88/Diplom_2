@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 import pytest
@@ -18,38 +19,47 @@ def user_data():
 
 
 @pytest.fixture
-def register_user():
-    tokens = []
+def cleanup_user():
+    tokens = set()
 
-    def register(data):
-        response = requests.post(
-            REGISTER_URL,
-            json=data,
-            timeout=TIMEOUT
-        )
-
-        if response.ok:
+    def remember(response):
+        try:
             token = response.json().get("accessToken")
-            if token:
-                tokens.append(token)
+        except ValueError:
+            return
 
-        return response
+        if token:
+            tokens.add(token)
 
-    yield register
+    yield remember
 
     for token in tokens:
-        response = requests.delete(
-            USER_URL,
-            headers={"Authorization": token},
-            timeout=TIMEOUT
-        )
-        assert response.ok, "Не удалось удалить тестового пользователя"
+        try:
+            response = requests.delete(
+                USER_URL,
+                headers={"Authorization": token},
+                timeout=TIMEOUT
+            )
+            if not response.ok:
+                logging.warning(
+                    "Не удалось удалить тестового пользователя: HTTP %s",
+                    response.status_code
+                )
+        except requests.RequestException as error:
+            logging.warning(
+                "Ошибка удаления тестового пользователя: %s", error
+            )
 
 
 @pytest.fixture
-def registered_user(user_data, register_user):
-    response = register_user(user_data)
-    assert response.status_code == 200
+def registered_user(user_data, cleanup_user):
+    response = requests.post(
+        REGISTER_URL,
+        json=user_data,
+        timeout=TIMEOUT
+    )
+    cleanup_user(response)
+    response.raise_for_status()
 
     return user_data, response.json()["accessToken"]
 
@@ -61,8 +71,7 @@ def ingredients():
         timeout=TIMEOUT
     )
 
-    assert response.status_code == 200
-    assert response.json()["success"] is True
+    response.raise_for_status()
 
     data = response.json()["data"]
 

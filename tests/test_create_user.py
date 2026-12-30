@@ -1,5 +1,8 @@
 import allure
 import pytest
+import requests
+
+from config import REGISTER_URL, TIMEOUT
 
 
 @allure.epic("Stellar Burgers API")
@@ -7,8 +10,13 @@ import pytest
 class TestCreateUser:
 
     @allure.title("Создание уникального пользователя")
-    def test_create_unique_user(self, user_data, register_user):
-        response = register_user(user_data)
+    def test_create_unique_user(self, user_data, cleanup_user):
+        response = requests.post(
+            REGISTER_URL,
+            json=user_data,
+            timeout=TIMEOUT
+        )
+        cleanup_user(response)
 
         assert response.status_code == 200
 
@@ -20,10 +28,15 @@ class TestCreateUser:
         assert body.get("refreshToken")
 
     @allure.title("Повторная регистрация пользователя")
-    def test_create_existing_user(self, registered_user, register_user):
+    def test_create_existing_user(self, registered_user, cleanup_user):
         user_data, _ = registered_user
 
-        response = register_user(user_data)
+        response = requests.post(
+            REGISTER_URL,
+            json=user_data,
+            timeout=TIMEOUT
+        )
+        cleanup_user(response)
 
         assert response.status_code == 403
         assert response.json()["success"] is False
@@ -32,11 +45,16 @@ class TestCreateUser:
     @allure.title("Регистрация без обязательного поля: {field}")
     @pytest.mark.parametrize("field", ["email", "password", "name"])
     def test_create_user_without_required_field(
-        self, user_data, register_user, field
+        self, user_data, cleanup_user, field
     ):
         user_data.pop(field)
 
-        response = register_user(user_data)
+        response = requests.post(
+            REGISTER_URL,
+            json=user_data,
+            timeout=TIMEOUT
+        )
+        cleanup_user(response)
 
         assert response.status_code == 403
         assert response.json()["success"] is False
